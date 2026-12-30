@@ -25,6 +25,7 @@ A web-based point-of-sale system that replaces notebook-and-pen ordering in a co
 - Manage categories and staff accounts
 - View sales by day, week, month, year or a specific date
 - Approve voided orders
+- Customize the menu's color theme and background
 
 ### Cashier
 - Create orders with size, hot or iced, add-ons and notes
@@ -65,6 +66,7 @@ A web-based point-of-sale system that replaces notebook-and-pen ordering in a co
 | User | name, username, passwordHash, role, isActive |
 | Category | name |
 | Product | name, category, sizes and prices, addOns, temperature options, isAvailable, isArchived, createdAt |
+| Settings | primaryColor, accentColor, textColor, backgroundColor, backgroundImage |
 | Order | orderNumber, items, discount, total, paymentMethod, status, voidReason, cashier, createdAt |
 
 ## Development Plan
@@ -73,7 +75,7 @@ A web-based point-of-sale system that replaces notebook-and-pen ordering in a co
 2. Product and category management
 3. Cashier ordering and payment
 4. Barista order queue
-5. Customer menu
+5. Customer menu and theme customization
 6. Sales reports
 
 ## Future Features

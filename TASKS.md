@@ -10,7 +10,7 @@
 - Validate input and return clear error messages.
 - When finished, list the files changed and how to test, then check off the task.
 
-## [ ] Task 1: Project setup
+## [x] Task 1: Project setup
 - Create the Vite React app in `client/` and the Express server in `server/`.
 - Connect MongoDB using `.env`; add `.env.example` and `.gitignore`.
 - Add `GET /api/health` and a dev proxy from client to server.
@@ -39,6 +39,18 @@
 - New products section (added within 30 days).
 
 **Done when:** admin changes appear on the menu after a refresh.
+
+## [ ] Task 4B: Menu customization (admin)
+- Settings model (one document): primaryColor, accentColor, textColor, backgroundColor, backgroundImage.
+- Admin-only API to update settings; public API to read them.
+- Admin screen with color pickers, background image upload, preset themes, live preview, Save and Reset to default.
+- Apply colors to the menu with CSS variables.
+- Accept only JPG, PNG or WebP up to 2 MB, and valid hex colors.
+- Warn when text and background contrast is too low.
+- Add a readable overlay on top of background images.
+- Store images in `server/uploads/` (add to `.gitignore`). Use cloud storage if hosted online.
+
+**Done when:** saved changes appear on the public menu after a refresh, and non-admins cannot change them.
 
 ## [ ] Task 5: Cashier ordering
 - Order model: orderNumber, items (productId, name, size, temperature, addOns, unitPrice, quantity, notes), discount, total, paymentMethod, status, voidReason, cashier, timestamps.
