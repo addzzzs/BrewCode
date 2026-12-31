@@ -17,7 +17,7 @@
 
 **Done when:** both apps run and the health route responds.
 
-## [ ] Task 2: Authentication and roles
+## [x] Task 2: Authentication and roles
 - User model: name, username, passwordHash (bcrypt), role (`admin`, `cashier`, `barista`), isActive.
 - Login route, JWT middleware and role middleware.
 - Seed script for the first admin, reading the password from `.env`.
@@ -26,7 +26,7 @@
 
 **Done when:** each role reaches only its own pages and APIs.
 
-## [ ] Task 3: Categories and products (admin)
+## [x] Task 3: Categories and products (admin)
 - Category model: name.
 - Product model: name, category, sizes with prices, addOns with prices, temperature options, isAvailable, isArchived, timestamps.
 - Admin API and screens to add, edit, archive and set availability. No hard delete of products.
