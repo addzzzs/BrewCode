@@ -99,7 +99,7 @@ export async function updateProduct(request, response) {
   const product = await Product.findByIdAndUpdate(
     request.params.id,
     parsed.value,
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   ).populate("category");
   if (!product) return response.status(404).json({ message: "Product not found." });
   return response.json({ product: publicProduct(product) });
@@ -115,7 +115,7 @@ export async function setAvailability(request, response) {
   const product = await Product.findByIdAndUpdate(
     request.params.id,
     { isAvailable: request.body.isAvailable },
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   ).populate("category");
   if (!product) return response.status(404).json({ message: "Product not found." });
   return response.json({ product: publicProduct(product) });
@@ -131,7 +131,7 @@ export async function archiveProduct(request, response) {
   const product = await Product.findByIdAndUpdate(
     request.params.id,
     { isArchived: request.body.isArchived },
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   ).populate("category");
   if (!product) return response.status(404).json({ message: "Product not found." });
   return response.json({ product: publicProduct(product) });

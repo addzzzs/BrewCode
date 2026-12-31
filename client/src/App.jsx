@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
 import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import "./App.css";
+
+const menuCurrency = new Intl.NumberFormat("en-PH", {
+  style: "currency",
+  currency: "PHP",
+});
 
 function readSession() {
   try {
@@ -47,6 +53,132 @@ function Layout({ session, onLogout, children }) {
       </nav>
       {children}
     </main>
+  );
+}
+
+function ProductCard({ product, isNew = false }) {
+  return (
+    <article className={`menu-product${product.isAvailable ? "" : " menu-product--unavailable"}`}>
+      <div className="menu-product-heading">
+        <h3>{product.name}</h3>
+        {isNew && <span className="menu-badge menu-badge--new">New</span>}
+      </div>
+      {!product.isAvailable && (
+        <p className="menu-unavailable" role="status">Currently unavailable</p>
+      )}
+      <ul className="menu-options">
+        {product.sizes.map((size) => (
+          <li key={size.name}>
+            <span>{size.name}</span>
+            <strong>{menuCurrency.format(Number(size.price))}</strong>
+          </li>
+        ))}
+      </ul>
+      {product.addOns.length > 0 && (
+        <div className="menu-add-ons">
+          <h4>Add-ons</h4>
+          <ul className="menu-options">
+            {product.addOns.map((addOn) => (
+              <li key={addOn.name}>
+                <span>{addOn.name}</span>
+                <strong>+{menuCurrency.format(Number(addOn.price))}</strong>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className="menu-temperatures">
+        {product.temperatureOptions.map((option) => (
+          <span key={option}>{option === "iced" ? "Iced" : "Hot"}</span>
+        ))}
+      </p>
+    </article>
+  );
+}
+
+function CustomerMenu() {
+  const [menu, setMenu] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  async function loadMenu() {
+    setLoading(true);
+    setError("");
+    try {
+      setMenu(await apiRequest("/api/menu"));
+    } catch (requestError) {
+      setMenu(null);
+      setError(requestError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadMenu();
+  }, []);
+
+  const hasProducts = menu?.categories.some((category) => category.products.length > 0);
+
+  return (
+    <section className="customer-menu">
+      <header className="menu-hero">
+        <div>
+          <p className="menu-eyebrow">Brew Code Coffee</p>
+          <h1>Our menu</h1>
+          <p>Made fresh and served at the counter.</p>
+        </div>
+        <button type="button" className="menu-refresh" onClick={loadMenu} disabled={loading}>
+          {loading ? "Refreshing..." : "Refresh menu"}
+        </button>
+      </header>
+
+      {loading && <p className="menu-message" role="status">Loading the menu...</p>}
+      {error && (
+        <div className="menu-message menu-error" role="alert">
+          <p>We couldn't load the menu. {error}</p>
+          <button type="button" onClick={loadMenu}>Try again</button>
+        </div>
+      )}
+      {!loading && !error && !hasProducts && (
+        <p className="menu-message">There are no products on the menu yet. Please check back soon.</p>
+      )}
+
+      {!loading && !error && hasProducts && (
+        <>
+          {menu.newProducts.length > 0 && (
+            <section className="menu-section" aria-labelledby="new-products-heading">
+              <div className="menu-section-heading">
+                <div>
+                  <p className="menu-eyebrow">Just added</p>
+                  <h2 id="new-products-heading">New products</h2>
+                </div>
+              </div>
+              <div className="menu-product-grid">
+                {menu.newProducts.map((product) => (
+                  <ProductCard key={product._id} product={product} isNew />
+                ))}
+              </div>
+            </section>
+          )}
+          {menu.categories.map((category) => (
+            <section className="menu-section" key={category._id || category.name}>
+              <div className="menu-section-heading">
+                <div>
+                  <p className="menu-eyebrow">Explore</p>
+                  <h2>{category.name}</h2>
+                </div>
+              </div>
+              <div className="menu-product-grid">
+                {category.products.map((product) => (
+                  <ProductCard key={product._id} product={product} />
+                ))}
+              </div>
+            </section>
+          ))}
+        </>
+      )}
+    </section>
   );
 }
 
@@ -515,7 +647,7 @@ export default function App() {
     <BrowserRouter>
       <Layout session={session} onLogout={logout}>
         <Routes>
-          <Route path="/" element={<section><h1>Brew Code</h1><p>Customer menu</p></section>} />
+          <Route path="/" element={<CustomerMenu />} />
           <Route
             path="/login"
             element={session ? <Navigate to={`/${session.user.role}`} replace /> : <LoginPage onLogin={setSession} />}

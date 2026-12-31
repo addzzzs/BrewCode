@@ -33,7 +33,7 @@
 
 **Done when:** the admin can manage products and others get 403 on those APIs.
 
-## [ ] Task 4: Customer menu
+## [x] Task 4: Customer menu
 - Public page with no login: products by category.
 - Show unavailable items as unavailable; hide archived ones.
 - New products section (added within 30 days).

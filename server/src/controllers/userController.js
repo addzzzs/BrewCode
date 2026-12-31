@@ -54,7 +54,7 @@ export async function setUserActive(request, response) {
   const user = await User.findByIdAndUpdate(
     request.params.id,
     { isActive },
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   );
   if (!user) {
     return response.status(404).json({ message: "User not found." });
