@@ -31,6 +31,7 @@ A web-based point-of-sale system that replaces notebook-and-pen ordering in a co
 - Create orders with size, hot or iced, add-ons and notes
 - Automatic total and change computation
 - Senior citizen and PWD discounts
+- Per-item senior/PWD discounts use the `VAT_REGISTERED` environment setting. Discount calculations round to the nearest centavo, with half-centavo ties rounded up at each calculation step.
 - Payment method: cash, GCash or Maya
 - Generate receipts with an order number
 

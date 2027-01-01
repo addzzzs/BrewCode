@@ -2,10 +2,12 @@ import dotenv from "dotenv";
 import { fileURLToPath } from "node:url";
 import app from "./app.js";
 import connectDB from "./config/db.js";
+import { getVatRegistered } from "./config/tax.js";
 
 dotenv.config({ path: fileURLToPath(new URL("../../.env", import.meta.url)) });
 
 async function startServer() {
+  getVatRegistered();
   await connectDB();
 
   const port = Number(process.env.PORT) || 5000;

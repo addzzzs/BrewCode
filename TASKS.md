@@ -62,14 +62,14 @@
 
 **Done when:** an order saves with correct totals and unavailable items are rejected.
 
-## [ ] Task 6: Senior and PWD discount
+## [x] Task 6: Senior and PWD discount
 - Apply per item, only to what the senior or PWD consumes.
 - Add a `VAT_REGISTERED` setting. If true: price / 1.12, then less 20%. If false: less 20%.
 - Record discount type, name and ID number on the order. Restrict access to these.
 
 **Done when:** tests cover both settings and a mixed order.
 
-## [ ] Task 7: Barista queue
+## [x] Task 7: Barista queue
 - List active orders, oldest first, polling every 5 seconds.
 - Status flow: `Pending → Preparing → Ready → Completed`. No skipping.
 

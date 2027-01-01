@@ -23,6 +23,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  process.env.VAT_REGISTERED = "false";
   await Promise.all([
     Category.deleteMany({}),
     Order.deleteMany({}),
@@ -196,5 +197,147 @@ describe("cashier orders", () => {
     expect(gcash.body.order).not.toHaveProperty("changeGiven");
     expect(maya.status).toBe(201);
     expect(maya.body.order.paymentMethod).toBe("maya");
+  });
+
+  it.each([
+    { vatRegistered: "true", discount: 3443, total: 30657 },
+    { vatRegistered: "false", discount: 2410, total: 31690 },
+  ])(
+    "applies $vatRegistered VAT pricing to one qualifying unit in a mixed order",
+    async ({ vatRegistered, discount, total }) => {
+      process.env.VAT_REGISTERED = vatRegistered;
+      const secondProduct = await Product.create({
+        name: "Tea",
+        category: product.category,
+        sizes: [{ name: "Regular", price: 10000 }],
+        addOns: [],
+        temperatureOptions: ["hot"],
+        isAvailable: true,
+      });
+      const response = await createOrder(orderBody({
+        idempotencyKey: `discount-${vatRegistered}`,
+        items: [
+          {
+            productId: product._id.toString(),
+            size: "Regular",
+            temperature: "hot",
+            quantity: 2,
+            eligibleQuantity: 1,
+          },
+          {
+            productId: secondProduct._id.toString(),
+            size: "Regular",
+            temperature: "hot",
+            quantity: 1,
+            eligibleQuantity: 0,
+          },
+        ],
+        discountType: "senior",
+        discountName: "Sensitive Customer Name",
+        discountIdNumber: "Sensitive Customer ID",
+        cashReceived: 40000,
+      }));
+
+      expect(response.status).toBe(201);
+      expect(response.body.order).toMatchObject({
+        subtotal: 34100,
+        discount,
+        total,
+        vatRegistered: vatRegistered === "true",
+        discountType: "senior",
+      });
+      expect(response.body.order.items.map((item) => item.discount)).toEqual([discount, 0]);
+      expect(response.body.order.items[0].eligibleQuantity).toBe(1);
+      expect(response.body.order).not.toHaveProperty("discountName");
+      expect(response.body.order).not.toHaveProperty("discountIdNumber");
+
+      const savedOrder = await Order.findById(response.body.order._id);
+      expect(savedOrder.discountName).toBeUndefined();
+      expect(savedOrder.discountIdNumber).toBeUndefined();
+      const privateOrder = await Order.findById(response.body.order._id)
+        .select("+discountName +discountIdNumber");
+      expect(privateOrder.discountName).toBe("Sensitive Customer Name");
+      expect(privateOrder.discountIdNumber).toBe("Sensitive Customer ID");
+    },
+  );
+
+  it("requires all discount identity fields and limits eligible quantity", async () => {
+    const missingDetails = await createOrder(orderBody({
+      idempotencyKey: "missing-discount-details",
+      items: [{ ...orderBody().items[0], eligibleQuantity: 1 }],
+    }));
+    const excessiveQuantity = await createOrder(orderBody({
+      idempotencyKey: "excessive-eligible-quantity",
+      items: [{ ...orderBody().items[0], eligibleQuantity: 3 }],
+      discountType: "pwd",
+      discountName: "Customer",
+      discountIdNumber: "ID-123",
+    }));
+
+    expect(missingDetails.status).toBe(400);
+    expect(excessiveQuantity.status).toBe(400);
+    expect(await Order.countDocuments()).toBe(0);
+  });
+
+  it.each([
+    { vatRegistered: "false", discountedUnitPrice: 6, discount: 1 },
+    { vatRegistered: "true", discountedUnitPrice: 5, discount: 2 },
+  ])(
+    "rounds $vatRegistered VAT discounts half-up to integer centavos",
+    async ({ vatRegistered, discountedUnitPrice, discount }) => {
+      process.env.VAT_REGISTERED = vatRegistered;
+      await Product.updateOne(
+        { _id: product._id },
+        { "sizes.0.price": 7 },
+      );
+
+      const response = await createOrder(orderBody({
+        idempotencyKey: `rounding-${vatRegistered}`,
+        items: [{
+          productId: product._id.toString(),
+          size: "Regular",
+          temperature: "hot",
+          addOns: [],
+          quantity: 1,
+          eligibleQuantity: 1,
+        }],
+        discountType: "pwd",
+        discountName: "Sensitive Customer Name",
+        discountIdNumber: "Sensitive Customer ID",
+        cashReceived: 100,
+      }));
+
+      expect(response.status).toBe(201);
+      expect(response.body.order.items[0].discountedUnitPrice).toBe(discountedUnitPrice);
+      expect(response.body.order.discount).toBe(discount);
+      expect(response.body.order.total).toBe(discountedUnitPrice);
+    },
+  );
+
+  it("only lets an authenticated cashier read VAT configuration", async () => {
+    const barista = await User.create({
+      name: "Test Barista",
+      username: "barista",
+      passwordHash: "test-password-hash",
+      role: "barista",
+    });
+    const baristaToken = jwt.sign(
+      { sub: barista._id.toString(), role: barista.role },
+      process.env.JWT_SECRET,
+      { expiresIn: "1h" },
+    );
+
+    const anonymous = await request(app).get("/api/orders/config");
+    const cashierResponse = await request(app)
+      .get("/api/orders/config")
+      .set("Authorization", `Bearer ${cashierToken}`);
+    const baristaResponse = await request(app)
+      .get("/api/orders/config")
+      .set("Authorization", `Bearer ${baristaToken}`);
+
+    expect(anonymous.status).toBe(401);
+    expect(cashierResponse.status).toBe(200);
+    expect(cashierResponse.body.vatRegistered).toBe(false);
+    expect(baristaResponse.status).toBe(403);
   });
 });

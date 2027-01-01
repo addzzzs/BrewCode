@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import CashierPage from "./CashierPage.jsx";
+import BaristaQueue from "./BaristaQueue.jsx";
 import "./App.css";
 
 const menuCurrency = new Intl.NumberFormat("en-PH", {
@@ -897,15 +898,6 @@ function AdminPage({ session }) {
   );
 }
 
-function RolePage({ role }) {
-  return (
-    <section>
-      <h1>{role === "cashier" ? "Cashier" : "Barista"} dashboard</h1>
-      <p>This role route is available only to active {role} users.</p>
-    </section>
-  );
-}
-
 export default function App() {
   const [session, setSession] = useState(readSession);
 
@@ -950,7 +942,7 @@ export default function App() {
             path="/barista"
             element={
               <ProtectedRoute session={session} allowedRoles={["barista"]}>
-                <RolePage role="barista" />
+                <BaristaQueue session={session} />
               </ProtectedRoute>
             }
           />
