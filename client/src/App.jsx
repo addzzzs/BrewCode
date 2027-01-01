@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import "./App.css";
 
@@ -16,10 +16,11 @@ function readSession() {
 }
 
 async function apiRequest(path, options = {}, token) {
+  const isFormData = options.body instanceof FormData;
   const response = await fetch(path, {
     ...options,
     headers: {
-      "Content-Type": "application/json",
+      ...(!isFormData ? { "Content-Type": "application/json" } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options.headers,
     },
@@ -98,6 +99,7 @@ function ProductCard({ product, isNew = false }) {
 
 function CustomerMenu() {
   const [menu, setMenu] = useState(null);
+  const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -105,7 +107,12 @@ function CustomerMenu() {
     setLoading(true);
     setError("");
     try {
-      setMenu(await apiRequest("/api/menu"));
+      const [menuData, settingsData] = await Promise.all([
+        apiRequest("/api/menu"),
+        apiRequest("/api/settings"),
+      ]);
+      setMenu(menuData);
+      setSettings(settingsData.settings);
     } catch (requestError) {
       setMenu(null);
       setError(requestError.message);
@@ -117,6 +124,19 @@ function CustomerMenu() {
   useEffect(() => {
     loadMenu();
   }, []);
+
+  useEffect(() => {
+    if (!settings) return;
+    const root = document.documentElement;
+    root.style.setProperty("--primary-color", settings.primaryColor);
+    root.style.setProperty("--accent-color", settings.accentColor);
+    root.style.setProperty("--text-color", settings.textColor);
+    root.style.setProperty("--background-color", settings.backgroundColor);
+    root.style.setProperty(
+      "--menu-background-image",
+      settings.backgroundImage ? `url("${settings.backgroundImage}")` : "none",
+    );
+  }, [settings]);
 
   const hasProducts = menu?.categories.some((category) => category.products.length > 0);
 
@@ -513,6 +533,262 @@ function CatalogManager({ session }) {
   );
 }
 
+const themePresets = [
+  {
+    name: "Original",
+    primaryColor: "#35251f",
+    accentColor: "#b96f43",
+    textColor: "#302722",
+    backgroundColor: "#f7f3ed",
+  },
+  {
+    name: "Matcha",
+    primaryColor: "#204d3b",
+    accentColor: "#a8bb76",
+    textColor: "#20352a",
+    backgroundColor: "#f4f6e9",
+  },
+  {
+    name: "Blueberry",
+    primaryColor: "#32476d",
+    accentColor: "#c38b65",
+    textColor: "#28334a",
+    backgroundColor: "#f1f3f8",
+  },
+];
+
+function contrastRatio(foreground, background) {
+  function luminance(hexColor) {
+    const color = Number.parseInt(hexColor.slice(1), 16);
+    const channels = [(color >> 16) & 255, (color >> 8) & 255, color & 255]
+      .map((channel) => {
+        const normalized = channel / 255;
+        return normalized <= 0.04045
+          ? normalized / 12.92
+          : ((normalized + 0.055) / 1.055) ** 2.4;
+      });
+    return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+  }
+
+  const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+}
+
+function MenuSettingsManager({ session }) {
+  const [settings, setSettings] = useState(null);
+  const [imageFile, setImageFile] = useState(null);
+  const [previewImage, setPreviewImage] = useState("");
+  const [error, setError] = useState("");
+  const [status, setStatus] = useState("");
+  const [saving, setSaving] = useState(false);
+  const previewObjectUrl = useRef("");
+  const imageInput = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest("/api/settings")
+      .then((data) => {
+        if (active) setSettings(data.settings);
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError.message);
+      });
+    return () => {
+      active = false;
+      if (previewObjectUrl.current) URL.revokeObjectURL(previewObjectUrl.current);
+    };
+  }, []);
+
+  function releaseImagePreview() {
+    if (previewObjectUrl.current) {
+      URL.revokeObjectURL(previewObjectUrl.current);
+      previewObjectUrl.current = "";
+    }
+    setPreviewImage("");
+  }
+
+  function changeImage(event) {
+    const selectedFile = event.target.files?.[0];
+    if (!selectedFile) return;
+    setError("");
+    setStatus("");
+    if (selectedFile.size > 2 * 1024 * 1024) {
+      setImageFile(null);
+      releaseImagePreview();
+      event.target.value = "";
+      setError("Choose an image that is 2 MB or smaller.");
+      return;
+    }
+    if (previewObjectUrl.current) URL.revokeObjectURL(previewObjectUrl.current);
+    const objectUrl = URL.createObjectURL(selectedFile);
+    previewObjectUrl.current = objectUrl;
+    setPreviewImage(objectUrl);
+    setImageFile(selectedFile);
+  }
+
+  function applyPreset(preset) {
+    setSettings((current) => ({ ...current, ...preset }));
+    setStatus(`${preset.name} preset previewed. Save to apply it.`);
+    setError("");
+  }
+
+  async function saveSettings(event) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    setStatus("");
+    try {
+      const formData = new FormData();
+      for (const field of ["primaryColor", "accentColor", "textColor", "backgroundColor"]) {
+        formData.append(field, settings[field]);
+      }
+      if (imageFile) formData.append("backgroundImage", imageFile);
+      const data = await apiRequest(
+        "/api/settings",
+        { method: "PUT", body: formData },
+        session.token,
+      );
+      setSettings(data.settings);
+      setImageFile(null);
+      releaseImagePreview();
+      if (imageInput.current) imageInput.current.value = "";
+      setStatus("Menu settings saved.");
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function resetSettings() {
+    setSaving(true);
+    setError("");
+    setStatus("");
+    try {
+      const data = await apiRequest(
+        "/api/settings/reset",
+        { method: "POST", body: JSON.stringify({}) },
+        session.token,
+      );
+      setSettings(data.settings);
+      setImageFile(null);
+      releaseImagePreview();
+      if (imageInput.current) imageInput.current.value = "";
+      setStatus("Menu settings reset to the default theme.");
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!settings) {
+    return (
+      <section className="settings-panel">
+        <h2>Menu customization</h2>
+        {error
+          ? <p role="alert">{error}</p>
+          : <p role="status">Loading menu settings...</p>}
+      </section>
+    );
+  }
+
+  const hasLowContrast = contrastRatio(settings.textColor, settings.backgroundColor) < 4.5;
+  const previewStyle = {
+    "--primary-color": settings.primaryColor,
+    "--accent-color": settings.accentColor,
+    "--text-color": settings.textColor,
+    "--background-color": settings.backgroundColor,
+    "--preview-background-image": previewImage
+      ? `url("${previewImage}")`
+      : settings.backgroundImage
+        ? `url("${settings.backgroundImage}")`
+        : "none",
+  };
+
+  return (
+    <section className="settings-panel">
+      <h2>Menu customization</h2>
+      <form className="settings-form" onSubmit={saveSettings}>
+        <div className="settings-color-grid">
+          {[
+            ["primaryColor", "Primary color"],
+            ["accentColor", "Accent color"],
+            ["textColor", "Text color"],
+            ["backgroundColor", "Background color"],
+          ].map(([field, label]) => (
+            <label key={field}>
+              {label}
+              <input
+                type="color"
+                value={settings[field]}
+                onChange={(event) => {
+                  setSettings({ ...settings, [field]: event.target.value });
+                  setStatus("");
+                }}
+              />
+            </label>
+          ))}
+        </div>
+
+        <fieldset className="theme-presets">
+          <legend>Preset themes</legend>
+          <div>
+            {themePresets.map((preset) => (
+              <button
+                key={preset.name}
+                type="button"
+                onClick={() => applyPreset(preset)}
+                disabled={saving}
+              >
+                {preset.name}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <label className="settings-image-input">
+          Background image (JPG, PNG or WebP; up to 2 MB)
+          <input
+            ref={imageInput}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={changeImage}
+          />
+        </label>
+
+        {hasLowContrast && (
+          <p className="contrast-warning" role="status">
+            Text and background contrast is low. Choose colors with a contrast ratio of at least 4.5:1.
+          </p>
+        )}
+        {error && <p role="alert">{error}</p>}
+        {status && <p role="status">{status}</p>}
+
+        <div className="settings-actions">
+          <button type="submit" disabled={saving}>{saving ? "Saving..." : "Save settings"}</button>
+          <button type="button" onClick={resetSettings} disabled={saving}>
+            Reset to default
+          </button>
+        </div>
+      </form>
+
+      <div className="settings-preview" style={previewStyle} aria-label="Live menu preview">
+        <div className="settings-preview-overlay">
+          <p className="settings-preview-eyebrow">Live preview</p>
+          <h3>Brew Code Coffee</h3>
+          <span>Freshly brewed for you.</span>
+          <div className="settings-preview-card">
+            <strong>Sample latte</strong>
+            <span>Regular · PHP 120.00</span>
+          </div>
+          <button type="button" tabIndex="-1">View menu</button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function AdminPage({ session }) {
   const [users, setUsers] = useState([]);
   const [error, setError] = useState("");
@@ -615,6 +891,7 @@ function AdminPage({ session }) {
         ))}
       </ul>
       <CatalogManager session={session} />
+      <MenuSettingsManager session={session} />
     </section>
   );
 }

@@ -40,7 +40,7 @@
 
 **Done when:** admin changes appear on the menu after a refresh.
 
-## [ ] Task 4B: Menu customization (admin)
+## [x] Task 4B: Menu customization (admin)
 - Settings model (one document): primaryColor, accentColor, textColor, backgroundColor, backgroundImage.
 - Admin-only API to update settings; public API to read them.
 - Admin screen with color pickers, background image upload, preset themes, live preview, Save and Reset to default.
