@@ -1,0 +1,56 @@
+import mongoose from "mongoose";
+
+const addOnSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true },
+    unitPrice: { type: Number, required: true, min: 0 },
+  },
+  { _id: false },
+);
+
+const orderItemSchema = new mongoose.Schema(
+  {
+    productId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Product",
+      required: true,
+    },
+    name: { type: String, required: true, trim: true },
+    size: { type: String, required: true, trim: true },
+    temperature: { type: String, enum: ["hot", "iced"], required: true },
+    addOns: { type: [addOnSchema], default: [] },
+    unitPrice: { type: Number, required: true, min: 0 },
+    quantity: { type: Number, required: true, min: 1 },
+    notes: { type: String, default: "", maxlength: 500 },
+  },
+  { _id: false },
+);
+
+const orderSchema = new mongoose.Schema(
+  {
+    orderNumber: { type: Number, required: true, unique: true, min: 1 },
+    idempotencyKey: { type: String, required: true, unique: true, select: false },
+    items: {
+      type: [orderItemSchema],
+      validate: {
+        validator: (items) => items.length > 0,
+        message: "An order must contain at least one item.",
+      },
+    },
+    discount: { type: Number, required: true, default: 0, min: 0 },
+    total: { type: Number, required: true, min: 0 },
+    paymentMethod: { type: String, enum: ["cash", "gcash", "maya"], required: true },
+    cashReceived: { type: Number, min: 0 },
+    changeGiven: { type: Number, min: 0 },
+    status: { type: String, enum: ["Pending"], default: "Pending", required: true },
+    voidReason: { type: String, default: "" },
+    cashier: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+  },
+  { timestamps: true },
+);
+
+export default mongoose.model("Order", orderSchema);

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import CashierPage from "./CashierPage.jsx";
 import "./App.css";
 
 const menuCurrency = new Intl.NumberFormat("en-PH", {
@@ -941,7 +942,7 @@ export default function App() {
             path="/cashier"
             element={
               <ProtectedRoute session={session} allowedRoles={["cashier"]}>
-                <RolePage role="cashier" />
+                <CashierPage session={session} />
               </ProtectedRoute>
             }
           />

@@ -52,7 +52,7 @@
 
 **Done when:** saved changes appear on the public menu after a refresh, and non-admins cannot change them.
 
-## [ ] Task 5: Cashier ordering
+## [x] Task 5: Cashier ordering
 - Order model: orderNumber, items (productId, name, size, temperature, addOns, unitPrice, quantity, notes), discount, total, paymentMethod, status, voidReason, cashier, timestamps.
 - Snapshot names and prices into each order item.
 - Atomic counter for order numbers.

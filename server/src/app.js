@@ -7,6 +7,7 @@ import categoryRouter from "./routes/categories.js";
 import productRouter from "./routes/products.js";
 import menuRouter from "./routes/menu.js";
 import settingsRouter from "./routes/settings.js";
+import ordersRouter from "./routes/orders.js";
 
 const app = express();
 const uploadsDirectory = fileURLToPath(new URL("../uploads/", import.meta.url));
@@ -20,5 +21,6 @@ app.use("/api/categories", categoryRouter);
 app.use("/api/products", productRouter);
 app.use("/api/menu", menuRouter);
 app.use("/api/settings", settingsRouter);
+app.use("/api/orders", ordersRouter);
 
 export default app;
