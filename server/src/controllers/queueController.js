@@ -38,7 +38,10 @@ function queueOrder(order) {
 }
 
 export async function listActiveOrders(_request, response) {
-  const orders = await Order.find({ status: { $in: ACTIVE_STATUSES } })
+  const orders = await Order.find({
+    status: { $in: ACTIVE_STATUSES },
+    voidRequestStatus: { $ne: "Pending" },
+  })
     .select(QUEUE_FIELDS)
     .sort({ createdAt: 1, _id: 1 });
   return response.json({ orders: orders.map(queueOrder) });
@@ -56,7 +59,11 @@ export async function updateOrderStatus(request, response) {
   }
 
   const order = await Order.findOneAndUpdate(
-    { _id: request.params.id, status: expectedStatus },
+    {
+      _id: request.params.id,
+      status: expectedStatus,
+      voidRequestStatus: { $ne: "Pending" },
+    },
     { $set: { status: nextStatus } },
     { returnDocument: "after", runValidators: true },
   ).select(QUEUE_FIELDS);
@@ -66,6 +73,6 @@ export async function updateOrderStatus(request, response) {
     return response.status(404).json({ message: "Order not found." });
   }
   return response.status(409).json({
-    message: "Order status changed or this transition is no longer available. Refresh the queue.",
+    message: "Order status changed or a void request is pending. Refresh the queue.",
   });
 }

@@ -828,6 +828,95 @@ main > nav button {
   background: #fff0ed;
 }
 
+.void-management {
+  display: grid;
+  gap: 14px;
+  margin-top: 36px;
+}
+
+.void-management > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.void-management h2 {
+  margin: 0;
+  color: var(--primary-color);
+}
+
+.void-management > header button,
+.void-order button {
+  min-height: 40px;
+  padding: 8px 13px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  color: var(--primary-color);
+  background: var(--surface-color);
+  font-weight: 700;
+}
+
+.void-order-list {
+  display: grid;
+  gap: 12px;
+}
+
+.void-order {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: var(--surface-color);
+}
+
+.void-order > div:first-child,
+.void-order form {
+  display: grid;
+  gap: 7px;
+}
+
+.void-order > div:first-child > span,
+.void-order time {
+  color: var(--muted-color);
+}
+
+.void-order form label {
+  display: grid;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.void-order form input {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+
+.void-order form button,
+.void-review-actions button:first-child {
+  justify-self: start;
+  border-color: var(--primary-color);
+  color: white;
+  background: var(--primary-color);
+}
+
+.void-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.void-error {
+  margin: 0;
+  padding: 12px 15px;
+  border-left: 4px solid #a43d2b;
+  color: #79291c;
+  background: #fff0ed;
+}
+
 button:focus-visible,
 a:focus-visible {
   outline: 3px solid var(--accent-color);
@@ -891,7 +980,8 @@ a:focus-visible {
   .cashier-heading,
   .receipt-actions,
   .barista-queue-heading,
-  .barista-order > header {
+  .barista-order > header,
+  .void-management > header {
     align-items: stretch;
     flex-direction: column;
   }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { CashierVoidRequests } from "./VoidRequests.jsx";
 
 const currency = new Intl.NumberFormat("en-PH", {
   style: "currency",
@@ -557,6 +558,7 @@ export default function CashierPage({ session }) {
           </form>
         </>
       )}
+      <CashierVoidRequests session={session} />
     </section>
   );
 }

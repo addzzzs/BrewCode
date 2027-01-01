@@ -52,11 +52,24 @@ const orderSchema = new mongoose.Schema(
     changeGiven: { type: Number, min: 0 },
     status: {
       type: String,
-      enum: ["Pending", "Preparing", "Ready", "Completed"],
+      enum: ["Pending", "Preparing", "Ready", "Completed", "Voided"],
       default: "Pending",
       required: true,
     },
     voidReason: { type: String, default: "" },
+    voidRequestStatus: { type: String, enum: ["Pending", "Approved", "Rejected"] },
+    voidRequestedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      select: false,
+    },
+    voidRequestedAt: { type: Date },
+    voidReviewedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      select: false,
+    },
+    voidReviewedAt: { type: Date },
     cashier: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

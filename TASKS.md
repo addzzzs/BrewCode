@@ -75,7 +75,7 @@
 
 **Done when:** a new cashier order appears without a page refresh.
 
-## [ ] Task 8: Voids
+## [x] Task 8: Voids
 - Cashier requests a void with a reason.
 - Admin approves or rejects. Approved orders become `Voided`.
 - Add the fields needed to track the request.

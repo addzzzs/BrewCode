@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import CashierPage from "./CashierPage.jsx";
 import BaristaQueue from "./BaristaQueue.jsx";
+import { AdminVoidRequests } from "./VoidRequests.jsx";
 import "./App.css";
 
 const menuCurrency = new Intl.NumberFormat("en-PH", {
@@ -894,6 +895,7 @@ function AdminPage({ session }) {
       </ul>
       <CatalogManager session={session} />
       <MenuSettingsManager session={session} />
+      <AdminVoidRequests session={session} />
     </section>
   );
 }
