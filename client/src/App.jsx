@@ -226,10 +226,12 @@ function LoginPage({ onLogin }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   async function submit(event) {
     event.preventDefault();
     setError("");
+    setSubmitting(true);
     try {
       const session = await apiRequest("/api/auth/login", {
         method: "POST",
@@ -239,6 +241,8 @@ function LoginPage({ onLogin }) {
       navigate(`/${session.user.role}`);
     } catch (requestError) {
       setError(requestError.message);
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -259,7 +263,9 @@ function LoginPage({ onLogin }) {
             required
           />
         </label>
-        <button type="submit">Login</button>
+        <button type="submit" disabled={submitting}>
+          {submitting ? "Signing in..." : "Login"}
+        </button>
       </form>
       {error && <p role="alert">{error}</p>}
     </section>
@@ -280,9 +286,12 @@ function CatalogManager({ session }) {
     temperatureOptions: ["hot", "iced"],
     isAvailable: true,
   });
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   async function loadCatalog() {
+    setLoading(true);
+    setError("");
     try {
       const [categoryData, productData] = await Promise.all([
         apiRequest("/api/categories", {}, session.token),
@@ -293,6 +302,8 @@ function CatalogManager({ session }) {
       setError("");
     } catch (requestError) {
       setError(requestError.message);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -426,6 +437,7 @@ function CatalogManager({ session }) {
     <section>
       <h2>Categories and products</h2>
       {error && <p role="alert">{error}</p>}
+      {loading && <p role="status">Loading categories and products...</p>}
       <form onSubmit={saveCategory}>
         <input
           aria-label="Category name"
@@ -447,6 +459,9 @@ function CatalogManager({ session }) {
           </button>
         )}
       </form>
+      {!loading && categories.length === 0 && (
+        <p className="menu-message">No categories yet. Add a category to start your catalog.</p>
+      )}
       <ul>
         {categories.map((category) => (
           <li key={category._id}>
@@ -532,6 +547,9 @@ function CatalogManager({ session }) {
       </form>
 
       <h3>Products</h3>
+      {!loading && products.length === 0 && (
+        <p className="menu-message">No products yet. Add a product to make it available for orders.</p>
+      )}
       <ul>
         {products.map((item) => (
           <li key={item._id}>
@@ -810,6 +828,9 @@ function MenuSettingsManager({ session }) {
 
 function AdminPage({ session }) {
   const [users, setUsers] = useState([]);
+  const [usersLoading, setUsersLoading] = useState(true);
+  const [submittingUser, setSubmittingUser] = useState(false);
+  const [updatingUserId, setUpdatingUserId] = useState("");
   const [error, setError] = useState("");
   const [form, setForm] = useState({
     name: "",
@@ -819,12 +840,16 @@ function AdminPage({ session }) {
   });
 
   async function loadUsers() {
+    setUsersLoading(true);
+    setError("");
     try {
       const data = await apiRequest("/api/users", {}, session.token);
       setUsers(data.users);
       setError("");
     } catch (requestError) {
       setError(requestError.message);
+    } finally {
+      setUsersLoading(false);
     }
   }
 
@@ -834,6 +859,8 @@ function AdminPage({ session }) {
 
   async function submit(event) {
     event.preventDefault();
+    setSubmittingUser(true);
+    setError("");
     try {
       await apiRequest("/api/users", {
         method: "POST",
@@ -843,10 +870,14 @@ function AdminPage({ session }) {
       await loadUsers();
     } catch (requestError) {
       setError(requestError.message);
+    } finally {
+      setSubmittingUser(false);
     }
   }
 
   async function setActive(id, isActive) {
+    setUpdatingUserId(id);
+    setError("");
     try {
       await apiRequest(`/api/users/${id}`, {
         method: "PATCH",
@@ -855,6 +886,8 @@ function AdminPage({ session }) {
       await loadUsers();
     } catch (requestError) {
       setError(requestError.message);
+    } finally {
+      setUpdatingUserId("");
     }
   }
 
@@ -863,6 +896,7 @@ function AdminPage({ session }) {
       <h1>Admin</h1>
       <h2>Staff accounts</h2>
       {error && <p role="alert">{error}</p>}
+      {usersLoading && <p role="status">Loading staff accounts...</p>}
       <form onSubmit={submit}>
         <input
           aria-label="Name"
@@ -895,15 +929,22 @@ function AdminPage({ session }) {
           <option value="barista">Barista</option>
           <option value="admin">Admin</option>
         </select>
-        <button type="submit">Add staff</button>
+        <button type="submit" disabled={submittingUser}>
+          {submittingUser ? "Adding staff..." : "Add staff"}
+        </button>
       </form>
+      {!usersLoading && users.length === 0 && (
+        <p className="menu-message">No staff accounts found.</p>
+      )}
       <ul>
         {users.map((user) => (
           <li key={user.id}>
             {user.name} ({user.username}) - {user.role} - {user.isActive ? "Active" : "Inactive"}
             {user.username !== session.user.username && (
               <button type="button" onClick={() => setActive(user.id, !user.isActive)}>
-                {user.isActive ? "Deactivate" : "Activate"}
+                {updatingUserId === user.id
+                  ? "Updating..."
+                  : user.isActive ? "Deactivate" : "Activate"}
               </button>
             )}
           </li>

@@ -89,7 +89,7 @@
 
 **Done when:** tests confirm totals, including orders near midnight Manila time.
 
-## [ ] Task 10: Testing and cleanup
+## [x] Task 10: Testing and cleanup
 - Test auth, order totals, voids and reports.
 - Add loading, empty and error states.
 - Update `README.md` with setup steps.
