@@ -82,7 +82,7 @@
 
 **Done when:** only an admin can approve, and voided orders leave the queue.
 
-## [ ] Task 9: Sales reports and best sellers
+## [x] Task 9: Sales reports and best sellers
 - Admin report by day, week, month, year or specific date: total sales, order count, top products.
 - Use MongoDB aggregation; exclude voided orders.
 - Add best sellers (last 30 days) to the customer menu, without showing sales figures.

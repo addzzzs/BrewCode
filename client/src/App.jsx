@@ -3,6 +3,7 @@ import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from "react
 import CashierPage from "./CashierPage.jsx";
 import BaristaQueue from "./BaristaQueue.jsx";
 import { AdminVoidRequests } from "./VoidRequests.jsx";
+import SalesReports from "./SalesReports.jsx";
 import "./App.css";
 
 const menuCurrency = new Intl.NumberFormat("en-PH", {
@@ -169,6 +170,21 @@ function CustomerMenu() {
 
       {!loading && !error && hasProducts && (
         <>
+          {menu.bestSellers.length > 0 && (
+            <section className="menu-section" aria-labelledby="best-sellers-heading">
+              <div className="menu-section-heading">
+                <div>
+                  <p className="menu-eyebrow">Customer favorites</p>
+                  <h2 id="best-sellers-heading">Best sellers</h2>
+                </div>
+              </div>
+              <div className="menu-product-grid">
+                {menu.bestSellers.map((product) => (
+                  <ProductCard key={product._id} product={product} />
+                ))}
+              </div>
+            </section>
+          )}
           {menu.newProducts.length > 0 && (
             <section className="menu-section" aria-labelledby="new-products-heading">
               <div className="menu-section-heading">
@@ -896,6 +912,7 @@ function AdminPage({ session }) {
       <CatalogManager session={session} />
       <MenuSettingsManager session={session} />
       <AdminVoidRequests session={session} />
+      <SalesReports session={session} />
     </section>
   );
 }

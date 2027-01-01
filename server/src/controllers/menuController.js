@@ -1,5 +1,7 @@
+import Order from "../models/Order.js";
 import Product from "../models/Product.js";
 import { centavosToPesos } from "../utils/money.js";
+import { topProductsStages } from "../utils/sales.js";
 
 const NEW_PRODUCT_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -25,11 +27,31 @@ function publicMenuProduct(product) {
 }
 
 export async function getPublicMenu(_request, response) {
-  const products = await Product.find({ isArchived: false })
-    .select("name category sizes addOns temperatureOptions isAvailable createdAt")
-    .populate({ path: "category", select: "name" })
-    .sort({ createdAt: -1 });
+  const now = new Date();
+  const bestSellerStart = new Date(now.getTime() - NEW_PRODUCT_AGE_MS);
+  const [products, bestSellingProducts] = await Promise.all([
+    Product.find({ isArchived: false })
+      .select("name category sizes addOns temperatureOptions isAvailable createdAt")
+      .populate({ path: "category", select: "name" })
+      .sort({ createdAt: -1 }),
+    Order.aggregate([
+      {
+        $match: {
+          status: { $ne: "Voided" },
+          createdAt: { $gte: bestSellerStart, $lt: now },
+        },
+      },
+      ...topProductsStages(),
+    ]),
+  ]);
   const publicProducts = products.map(publicMenuProduct);
+  const publicProductsById = new Map(
+    publicProducts.map((product) => [product._id.toString(), product]),
+  );
+  const bestSellers = bestSellingProducts
+    .map((product) => publicProductsById.get(product.productId.toString()))
+    .filter(Boolean)
+    .slice(0, 5);
   const categoriesById = new Map();
 
   for (const product of publicProducts) {
@@ -53,5 +75,6 @@ export async function getPublicMenu(_request, response) {
   return response.json({
     categories: [...categoriesById.values()],
     newProducts,
+    bestSellers,
   });
 }

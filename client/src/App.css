@@ -917,6 +917,107 @@ main > nav button {
   background: #fff0ed;
 }
 
+.sales-report {
+  display: grid;
+  gap: 16px;
+  margin-top: 36px;
+  padding: clamp(18px, 4vw, 28px);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  background: var(--surface-color);
+  box-shadow: 0 8px 26px rgb(53 37 31 / 5%);
+}
+
+.sales-report > h2,
+.sales-report > h3 {
+  margin: 0;
+  color: var(--primary-color);
+}
+
+.sales-report-filters {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.sales-report-filters label {
+  display: grid;
+  gap: 7px;
+  color: var(--text-color);
+  font-weight: 700;
+}
+
+.sales-report-filters select,
+.sales-report-filters input {
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-color);
+  background: var(--surface-color);
+}
+
+.sales-report-filters button {
+  min-height: 42px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 999px;
+  color: white;
+  background: var(--primary-color);
+  font-weight: 700;
+}
+
+.sales-report-range {
+  margin: 0;
+  color: var(--muted-color);
+}
+
+.sales-report-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.sales-report-summary article {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+}
+
+.sales-report-summary span {
+  color: var(--muted-color);
+}
+
+.sales-report-summary strong {
+  color: var(--primary-color);
+  font-size: 1.4rem;
+}
+
+.sales-report-products {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 24px;
+}
+
+.sales-report-products li {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.sales-report-error {
+  margin: 0;
+  padding: 12px 15px;
+  border-left: 4px solid #a43d2b;
+  color: #79291c;
+  background: #fff0ed;
+}
+
 button:focus-visible,
 a:focus-visible {
   outline: 3px solid var(--accent-color);
